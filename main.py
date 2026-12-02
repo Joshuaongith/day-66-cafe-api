@@ -11,7 +11,9 @@ PATCH  /cafes/<uuid>     Partially update a cafe
 DELETE /cafes/<uuid>     Delete a cafe (requires X-API-Key header)
 """
 
-import os, uuid, secrets
+import os
+import uuid
+import secrets
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request, url_for
 from flask_sqlalchemy import SQLAlchemy
@@ -37,10 +39,14 @@ class Base(DeclarativeBase):
     pass
 
 
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///cafes.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DB_URL")
 db = SQLAlchemy(model_class=Base)
 db.init_app(app)
 
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_pre_ping": True,
+    "pool_recycle": 300,
+}
 
 # ==========================================
 # MODELS
@@ -66,10 +72,6 @@ class Cafe(db.Model):
     def to_dict(self) -> dict:
         """Serialises the SQLAlchemy model instance into a Python dictionary."""
         return {column.name: getattr(self, column.name) for column in self.__table__.columns}
-
-
-with app.app_context():
-    db.create_all()
 
 
 # ==========================================
