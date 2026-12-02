@@ -40,13 +40,9 @@ class Base(DeclarativeBase):
 
 
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DB_URL")
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "pool_recycle": 300}
 db = SQLAlchemy(model_class=Base)
 db.init_app(app)
-
-app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-    "pool_pre_ping": True,
-    "pool_recycle": 300,
-}
 
 # ==========================================
 # MODELS
@@ -286,7 +282,7 @@ def delete_cafe(cafe_id):
     if not provided_api_key:
         return jsonify(error={"Unauthorized": "Missing X-API-Key header."}), 401
 
-    if not secrets.compare_digest(provided_api_key, API_KEY):
+    if not secrets.compare_digest(provided_api_key.encode("utf-8"), API_KEY.encode("utf-8")):
         return jsonify(error={"Forbidden": "Invalid API key."}), 403
 
     cafe_id_str = str(cafe_id)
